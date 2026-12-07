@@ -21,8 +21,9 @@ makedocs(
     ]
 )
 
+# On GitHub, the site is built by .github/workflows/Documentation.yml and published on the branch gh-pages.
 deploydocs(
-    repo = "github.com/etiennebriand/RISequenceSpace.jl.git",
+    repo = "github.com/" * get(ENV, "GITHUB_REPOSITORY", "etiennebriand/RISequenceSpace.jl") * ".git",
     devbranch = "main",
     push_preview = false
 )

@@ -46,7 +46,7 @@ Each example is a folder of `examples` with a script and a Jupyter notebook.
 
 ## Documentation
 
-The documentation is in `docs`: the method, the examples and the reference of every function. To build it, from the root of the package:
+The documentation is at <https://etiennebriand.github.io/RISequenceSpace.jl>: the method, the examples and the reference of every function. Its sources are in `docs`. To build it on your machine, from the root of the package:
 
 ```
 julia --project=docs docs/literate.jl       # runs the examples and writes their pages
