@@ -15,7 +15,9 @@
   Yang 2021), so a basis V of na + 1 vectors is enough: the top na + 1 eigenpairs are found by
   subspace iteration on v ↦ C′Ω(Cv), without forming C′ΩC, starting from the basis found at the
   previous step, and the (na+1)-th computed eigenvalue below λ/2 indicates that no attended direction
-  is missed.  A step then costs n³/3 (Cholesky) + O(na n²).
+  is missed.  The two products with the transition matrix, AΣA′ and A′(·)A, are done with A stored as
+  sparse when at most a tenth of its entries are nonzero (`transition_pair`; the history of
+  innovations is a shift), so that they cost O(n²).  A step then costs n³/3 (Cholesky) + O(na n²).
 
   The iteration itself is the damped one of `solve_foc`.  The signals are extracted at the end as for
   every method (`optimal_signal`).
@@ -24,13 +26,28 @@
 "A fixed, full-rank n × p starting basis (deterministic: the same solve gives the same iterations and timings every run)."
 start_basis(n, p) = [sin(0.7i + 1.3j + 0.1i * j) for i in 1:n, j in 1:p]
 
-"Workspace of the subspace iteration: the current orthonormal basis `V` and the number of attended directions `r`."
+"""
+    transition_pair(A) -> (A, A′)
+
+The transition matrix and its transpose as the fast map multiplies by them: sparse when at most a
+tenth of the entries of `A` are nonzero, as given otherwise.  The products are the same; only their
+cost changes (O(n²) instead of n³ for a history of innovations, whose transition is a shift).
+"""
+transition_pair(A::AbstractMatrix) = count(!iszero, A) ≤ length(A) ÷ 10 ? (sparse(A), sparse(A')) : (A, A')
+
+"""
+Workspace of the fast map: the current orthonormal basis `V` of the subspace iteration, the number
+of attended directions `r`, and the transition matrix and its transpose as the map multiplies by
+them (`transition_pair`).
+"""
 mutable struct FastWorkspace
     V::Matrix{Float64}
     r::Int
     projections::Int                                 # how many steps needed the prior projected back onto the positive definite matrices
+    A::AbstractMatrix{Float64}
+    At::AbstractMatrix{Float64}
 end
-FastWorkspace(n::Int) = FastWorkspace(zeros(n, 0), 1, 0)
+FastWorkspace(A::AbstractMatrix) = FastWorkspace(zeros(size(A, 1), 0), 1, 0, transition_pair(A)...)
 
 """
     top_eigs!(ws, apply!, n, p; tol, maxit) -> (vals, V)
@@ -70,7 +87,8 @@ information matrix `M`, the bits, `r`, the attended eigenvalues `Da`, the signal
 `Γa = C⁻ᵀU_a` and the Cholesky factor `C`.
 """
 function foc_map_fast(prob::RIProblem, Σ₋, Ω, ws::FastWorkspace)
-    λ, A, BB, Ω0, β = prob.λ, prob.A, prob.BB, prob.Ω0, prob.β
+    λ, BB, Ω0, β = prob.λ, prob.BB, prob.Ω0, prob.β
+    A, At = ws.A, ws.At                                                  # sparse where that pays (`transition_pair`)
     n = size(A, 1)
     Σs = sym(Σ₋); ridge = 1e-13 * tr(Σs) / n
     chol = cholesky(Symmetric(Σs + ridge * I); check = false)
@@ -91,9 +109,9 @@ function foc_map_fast(prob::RIProblem, Σ₋, Ω, ws::FastWorkspace)
     Ua = V[:, 1:r]; Da = max.(vals[1:r], λ / 2)
     CUa = C * Ua                                                         # n × r
     Σ = sym(Σs - CUa * Diagonal(1 .- λ ./ (2 .* Da)) * CUa')           # the posterior: a rank-r update of the prior (as factored)
-    Σ₋n = sym(A * Σ * A' + BB)
+    Σ₋n = sym(A * Σ * At + BB)
     Γa = C' \ Ua                                                         # C⁻ᵀ U_a, n × r
-    Ωn = sym(Ω0 + β * A' * (Ω - Γa * Diagonal(Da .- λ / 2) * Γa') * A)
+    Ωn = sym(Ω0 + β * At * (Ω - Γa * Diagonal(Da .- λ / 2) * Γa') * A)
     M = sym(Γa * Diagonal(2 .* Da ./ λ .- 1) * Γa')                      # the signals' information matrix Σ⁻¹ − Σ₋⁻¹
     bits = sum(log2.(2 .* Da ./ λ)) / 2
     ws.r = r
@@ -108,7 +126,7 @@ Convergence on the signals' information matrix and Ω, as the `:signal` criterio
 Returns the NamedTuple of `solve_foc`.
 """
 function solve_foc_fast(prob::RIProblem; tol = 1e-7, w = 0.5, maxit = 100_000)
-    n = size(prob.A, 1); ws = FastWorkspace(n)
+    n = size(prob.A, 1); ws = FastWorkspace(prob.A)
     pack(Σ₋, Ω) = vcat(vec(Σ₋), vec(Ω))
     unpack(z) = (sym(reshape(z[1:n^2], n, n)), sym(reshape(z[n^2+1:end], n, n)))
     Mprev = Ref{Union{Nothing,Matrix{Float64}}}(nothing)

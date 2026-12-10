@@ -34,12 +34,8 @@ nothing on it — beyond the window it is zero.  `level = :auto` (default) decid
 order of the agent's targets, sets each (e.g. `(true, false)`: the first target permanent, the second
 stationary).  With `false` the accumulator is not built.
 
-With q = T (the horizon) the state is exact: every innovation of the horizon is its own coordinate.
-That is the reference solution, and on the persistent medium-scale model the only construction that
-converges to it: every stand-in for the part of the target beyond a shorter window (fitted tails,
-fixed decay rates, joins, glued responses) either failed to converge or moved the loop to another
-resting point.  A window shorter than the horizon is right only when the
-target carries no variance beyond it (Afrouzi–Yang: their responses are over by 40 quarters).
+With q = T (the horizon) the state is exact: every innovation of the horizon is its own coordinate
+and nothing is approximated.
 
 The agent's expectation matrix is its estimate of every past innovation (`smoother_matrix`), so its response to
 a target is defined at every horizon of the path, inside and beyond the window.
@@ -61,8 +57,7 @@ has_accumulator(b::MAWindow) = b.level !== false
                   switch_gain = 10, fixed = nothing, fit_options...)
 
 Law of motion fitted to the agent's targets each round with `VARMAToolbox.fit_irf` (a time-domain
-VARMA over `orders`, the lowest order within tolerance — a high ceiling costs nothing where low orders fit, and
-the news-shock case of MW section 6 needs (9, 8)–(10, 9); real poles only if `real_poles`, by default a fit with complex poles is
+VARMA over `orders`, the lowest order within tolerance; real poles only if `real_poles`, by default a fit with complex poles is
 accepted when it is the lowest order within tolerance; `fit_options` go to `fit_irf`, e.g. `form`
 (`:observer`, default, or `:innovations`, which carries lagged innovations and handles any (p, q),
 e.g. news shocks) and `unit_root` (`:difference`, default, or `:step`)).  In the observer form the
@@ -79,9 +74,6 @@ fits `switch_gain` times better.  The attention problem is solved on the stacked
 target at exactly that order every round — no search, no tolerance (the fit error is only recorded in
 `sol.fiterr`), the innovations form where q ≥ p — for replicating a published ARMA parameterisation
 (e.g. Maćkowiak–Wiederholt 2025, section 6: firms `fixed = [(2, 4), (2, 5)]`, households `[(2, 10)]`).
-
-A low-order fit can imply a little attention just above the cost at which an agent truly stops
-attending: check a solution near such a threshold with `MAWindow` (the exact state) or a tighter `tol_fit`.
 """
 struct FittedVARMA <: LawOfMotion
     orders::Vector{Tuple{Int,Int}}

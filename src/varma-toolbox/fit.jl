@@ -1,14 +1,7 @@
 #==============================================================================
-  Approximating impulse responses by finite state spaces.
-
-  Three sources of spurious complex roots in unrestricted VARMA projections:
-  (1) nodes on the real segment discount long horizons
-  geometrically and spend half the grid on the Nyquist end; (2) the linearized (equation-error)
-  fit creates near-cancelling pole–zero pairs; (3) low-order rational approximants of a delay have
-  complex poles.  Accordingly:
-    * with the impulse responses in hand, fit in the time domain (equal weight per horizon);
-    * with values at nodes, put the nodes on a circle of radius close to one;
-    * restrict the admissible set: `real_poles = true` rejects fits with complex poles.
+  Approximating impulse responses by finite state spaces: the VARMA fit in the time domain
+  (`fit_varma`), the fit to values of the transfer function at nodes (`fit_varma_nodes`), and the
+  selection of the order (`fit_irf`).
 ==============================================================================#
 
 "Nodes on the circle of radius r (equal weight per frequency, no geometric discounting of horizons)."
@@ -49,8 +42,8 @@ end
 VARMA(P,Q) with real coefficients fitted to values of a transfer function at nodes `z` (fz is
 m × n × nz, complex for complex nodes), by the linearized criterion
 `Σ_j ‖Ψ(z_j) − Σ_i AR_i z_j^i Ψ(z_j) − Σ_i MA_i z_j^i‖²` (real and imaginary parts stacked;
-singular values below `max(rtol·σ_max, atol)` truncated).  Prefer nodes on a circle
-(`circle_nodes`) to nodes on the real segment (`real_nodes`).
+singular values below `max(rtol·σ_max, atol)` truncated).  The nodes: on a circle (`circle_nodes`)
+or on the real segment (`real_nodes`).
 """
 function fit_varma_nodes(fz::AbstractArray{<:Number,3}, z::AbstractVector, P::Int, Q::Int; rtol = 1e-6, atol = 0.0)
     m, n, nz = size(fz)

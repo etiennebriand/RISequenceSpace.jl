@@ -161,8 +161,7 @@ end
 `solve_ri`, with a floor on attention: if the solution at the agent's marginal cost of attention
 processes fewer than `floor` bits per period, the problem is solved again with a fixed information
 flow of `floor` bits (the fixed-capacity problem; the solution then carries the implied, lower,
-marginal cost).  `floor = 0` (default): no floor.  An agent with a floor never ignores its
-environment completely, which also removes the attend / ignore switch from the attention loop.
+marginal cost).  `floor = 0` (default): no floor.
 """
 function solve_ri_floor(prob; floor = 0.0, kwargs...)
     sol = solve_ri(prob; kwargs...)
@@ -200,9 +199,7 @@ Optimal signals at the marginal cost of attention λ (per nat, in the units of t
 `method, tol, w, maxit` control the attention solver (the fixed-point map on the first-order conditions):
 `:damped` (default), `:fast` (the same map with the Cholesky factor and the attended eigenpairs only; fastest on large
 states), `:afrouzi_yang` (the DRIPs.jl iteration) or `:mwy` (the Miao–Wu–Young iteration, as in their code), warm-started from the previous round's solution.  `w = nothing`:
-step 0.5, the same for every method (tolerance 1e-7, cap 100 000 likewise).  The defaults run the iteration to convergence: at low
-attention it needs thousands of iterations, and an iteration stopped early returns an answer that depends on where it
-started, which keeps the attention loop from settling.  `gain`: the Kalman gain of the optimal signal, `:direct` (default,
+step 0.5, the same for every method (tolerance 1e-7, cap 100 000 likewise).  `gain`: the Kalman gain of the optimal signal, `:direct` (default,
 K = Σ₋Γ′(ΓΣ₋Γ′ + Σν)⁻¹ at the solution's prior) or `:riccati` (iterated to the Riccati steady state).
 `floor` (bits per period, default 0 = none): a floor on attention.  Whenever the solution at cost λ
 processes fewer bits than the floor, the agent's problem is solved with a fixed information flow
@@ -444,10 +441,8 @@ function ri_law_expectations(law::FittedVARMA, i, a, st, tgts::NamedTuple, Θ, i
     fits = Any[nothing for _ in tgts]; errs = fill(NaN, length(tgts))
     if law.fixed !== nothing                                     # the published parameterisation: exactly these orders, no search
         length(law.fixed) == length(tgts) || error("FittedVARMA: `fixed` has $(length(law.fixed)) orders for $(length(tgts)) targets $(keys(tgts))")
-        # the fit at the fixed order: the time-domain least squares, then Maćkowiak–Wiederholt's frequency-domain fit (their
-        # ir_as_arma: real nodes, |error| ≤ 1e-6), then — as they keep their last ARMA as the next round's guess — the fit of
-        # the previous round.  No invertibility requirement on the prior here: the integrated innovations form has a singular
-        # one-step Gram matrix and the RI solver is fine with it (checked on MW 2015's price target).
+        # the fit at the fixed order: the time-domain least squares, then the frequency-domain fit at real nodes, then the fit
+        # of the previous round; the prior is not required to be invertible
         prevfits = warm === nothing || !haskey(warm, :fits) ? nothing : warm.fits
         for (j, P) in enumerate(tgts)
             moving[j] || continue
@@ -477,16 +472,12 @@ function ri_law_expectations(law::FittedVARMA, i, a, st, tgts::NamedTuple, Θ, i
             fits[j] = kept; errs[j] = preverr === nothing ? kept[2] : preverr[j]
         else                                            # search again; switch only if clearly better (hysteresis)
             best = fitspec(P, nothing)
-            # a target that moves and that no VARMA fits is NOT flat (treating it as flat would hand back the
-            # perfect-information expectations), and nothing is substituted for it: the solve stops and says why
+            # a target that moves and that no VARMA fits: the solve stops and says why
             best === nothing && error("FittedVARMA: no stable VARMA of orders $(law.orders) fits the target $(keys(tgts)[j]) " *
                 "(peak $(round(maximum(abs, P), sigdigits = 3))).  Either the orders are too low for this target (allow higher ones, " *
                 "e.g. orders = [(q, q - 1) for q in 2:8]), or no VARMA will do: use the MA window state, MAWindow(T).")
             fits[j] = kept !== nothing && best[2] > kept[2] / law.switch_gain ? kept : best; errs[j] = fits[j][2]
-            # a stable fit that misses the target is not accepted either (relative error above 0.1% of the target's sum of
-            # squares — the absolute tol_fit only steers the order search): on the news version of MW section 6 the best (5, 4)
-            # fit missed the firms' targets by 5–30% of their peaks and the solve landed a quarter of a bit away from the exact
-            # solution, silently.  Same two causes as above.
+            # a stable fit that misses the target (relative error above 0.1% of the target's sum of squares) is not accepted either
             rel = fits[j][2] / max(sum(abs2, P), 1e-300)
             rel > 1e-3 && error("FittedVARMA: the best stable fit of orders $(law.orders) to the target $(keys(tgts)[j]) misses it by " *
                 "$(round(100rel, sigdigits = 2))% of its sum of squares (error $(round(errs[j], sigdigits = 2))).  Either the orders are too low for " *
@@ -519,15 +510,12 @@ date 1, ℰ[(k,t), (k′,s)] is the estimate at date t of innovation k′ dated 
 path P (ns × T, the target's response to each innovation) gives the action ℰ·vec(P).  The agents
 also attribute part of what they observe to innovations dated before the shock (τ ≤ 0), which the
 action weights by the target at horizons t − τ + 1 > T: the path is held at its value at T beyond
-the horizon (the convention of the accumulator of `MAWindow`), so those estimates go into column T
-(dropping them bends the action towards zero over the last periods of the horizon).
+the horizon (the convention of the accumulator of `MAWindow`), so those estimates go into column T.
 """
 function smoother_matrix(sol::RISolution, ns::Int, T::Int)
     p, s = sol.problem, sol.signal
     size(s) == 0 && return zeros(ns * T, ns * T)
-    # the variance of the surprise from the gain itself, Σς = (I − ΓK)⁻¹Σν (K = Σ₋Γ′Σς⁻¹ ⇒ ΓK = I − ΣνΣς⁻¹): the gain
-    # and Σς must come from the same filter: with `gain = :riccati` the gain is the Riccati steady state of the signals,
-    # while the prior of a loosely solved attention problem may not have settled in unattended unit-root directions
+    # the variance of the surprise from the gain itself, Σς = (I − ΓK)⁻¹Σν (K = Σ₋Γ′Σς⁻¹ ⇒ ΓK = I − ΣνΣς⁻¹)
     Σς = (I - s.Γ * s.K) \ s.Σν
     smoother_matrix(p.A, p.B[:, 1:ns], s.Γ, s.K, (Σς + Σς') / 2, T)
 end

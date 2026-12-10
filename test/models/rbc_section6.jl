@@ -9,9 +9,7 @@
 
   Unknowns: k, l, w;  targets: capital and labour demand (firms), labour supply (households).
   The wage enters only through the agents' perceived targets (it cancels out of consumption), so
-  it is pinned down by what they perceive: the agents' response must be defined for any target
-  path — the smoother on a fitted VARMA state (their estimate of every past shock, the toolbox's expectations) or an MA window,
-  not the least-squares map of a fitted VARMA, which responds only to the fitted state's few IRFs.
+  it is pinned down by what they perceive.
 ==============================================================================#
 
 Base.@kwdef struct S6Params

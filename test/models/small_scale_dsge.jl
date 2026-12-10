@@ -54,9 +54,7 @@ Base.@kwdef struct NKParams
     shocks::Vector{Symbol} = [:a, :m]       # any subset of :a, :m, :b, :u
     T::Int = 80
     pricing::Symbol = :drs                  # firms' target: p + mc/(1 + η(1−α)/α) (:drs, the profit-maximising price
-                                            # with decreasing returns — anchors the price in marginal cost) or p + mc (:crs,
-                                            # constant returns: the price feeds back on itself at full strength through the
-                                            # firms' expectations, a much stiffer attention fixed point)
+                                            # with decreasing returns) or p + mc (:crs, constant returns)
     ωW::Union{Nothing,Float64} = nothing    # steady-state WL/C in the wage loss (default α/ϵp)
     hwage::Symbol = :curvature              # wage-loss weight: ηw ω_W (1 + ηw ψ) (:curvature) or ηw ω_W (:original)
     wage_setting::Symbol = :real            # households set their real wage (:real) or their nominal wage (:nominal:

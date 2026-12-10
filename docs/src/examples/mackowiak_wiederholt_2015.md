@@ -197,7 +197,7 @@ agents = [firms(p, attention(p.λf)), households(p, attention(p.λh))]
 ```
 
 ````
- 36.912420 seconds (50.36 M allocations: 53.341 GiB, 14.19% gc time, 7.95% compilation time)
+ 31.797183 seconds (51.13 M allocations: 53.375 GiB, 6.32% gc time, 9.59% compilation time)
 rounds: [22, 24], converged: true, largest equilibrium residual: 2.4e-14
 ````
 

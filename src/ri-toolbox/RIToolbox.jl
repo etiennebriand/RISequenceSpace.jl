@@ -27,6 +27,7 @@ tools for forecast errors (`forecast_irf`, `forecast_mae`, `cg_beta`).
 module RIToolbox
 
 using LinearAlgebra, Statistics
+using SparseArrays: sparse
 
 include("problem.jl")
 include("riccati.jl")

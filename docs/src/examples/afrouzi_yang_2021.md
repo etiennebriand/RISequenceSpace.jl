@@ -137,7 +137,7 @@ m = ay_model(p)
 ```
 
 ````
- 20.536036 seconds (112.45 M allocations: 30.542 GiB, 8.73% gc time, 42.45% compilation time)
+ 20.918067 seconds (113.76 M allocations: 30.656 GiB, 9.16% gc time, 44.42% compilation time)
 rounds: 201, converged: true, largest equilibrium residual: 6.2e-15
 ````
 

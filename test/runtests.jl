@@ -71,8 +71,8 @@ end
 include(joinpath(@__DIR__, "models", "small_scale_dsge.jl"))
 
 @testset "sequence space (NK example)" begin
-    p = NKParams()                  # T = 80: shorter horizons let the explosive root of the flexible-price
-    m = nk_model(p)                 # equilibrium (≈ 1.05) leak in from the end of the horizon
+    p = NKParams()
+    m = nk_model(p)
     # perfect information, flexible prices: marginal cost zero, output at its natural level
     r0 = solve(m, [firms(p), households(p)])
     @test r0.paths.resid < 1e-10
@@ -90,16 +90,15 @@ include(joinpath(@__DIR__, "models", "small_scale_dsge.jl"))
     f, _ = RISequenceSpace.signal_expectations(st, [1.0 zeros(1, st.nx - 1)], [0.5;;])
     P = randn(2, p.T)
     @test vec(apply(f, P)) ≈ expectation_matrix(f) * vec(P)
-    # The reference settings: the calibration of the original process-fixing solver, monetary shock only (two
-    # shocks jointly are left for later), costs of information 200 (firms) and 30 (households), plain damped loop.
+    # The reference settings: monetary shock only, costs of attention 200 (firms) and 30 (households), plain damped loop.
     pm = NKParams(ϵp = 4/3, ηw = 4.0, ρr = 0.85, ρm = 0.2, ωW = 1.06, hwage = :original, T = 100, shocks = [:m])
     mm = nk_model(pm)
     ri(law = FittedVARMA(); λ = 200.0, kw...) = firms(pm, RationalInattention(λ; kw...); law = law)
     # RI firms: converges and is certified; the fitted VARMA (default) and the MA(40) window agree; the agent as
-    # an exogenous path (the older algorithm) reaches the same fixed point
+    # an exogenous path reaches the same fixed point
     rb = solve(mm, [ri(), households(pm)]; accelerate = :none)
     rv = solve(mm, [ri(MAWindow(40; level = true)), households(pm)]; accelerate = :none)
-    re = solve(mm, [ri(MAWindow(40; level = true)), households(pm)]; exogenous = [:firms], accelerate = :none, maxit = 1000)   # on the path loop the VARMA finds no fit in some rounds
+    re = solve(mm, [ri(MAWindow(40; level = true)), households(pm)]; exogenous = [:firms], accelerate = :none, maxit = 1000)
     @test rb.converged && rb.certified && rv.converged && rv.certified && re.converged
     @test rb.paths.resid < 1e-10 && re.paths.resid < 1e-10
     @test 0.2 < rb.bits[:firms] < 0.28
@@ -117,9 +116,8 @@ include(joinpath(@__DIR__, "models", "small_scale_dsge.jl"))
     rz = solve(mm, [ri(; λ = 600.0), households(pm)]; accelerate = :none)
     @test r6.certified && rz.certified && r6.bits[:firms] > rb.bits[:firms] > 0.1 && abs(rz.bits[:firms]) < 1e-6
     @test abs(r6.paths.y[1, 1]) < abs(rb.paths.y[1, 1]) < abs(rz.paths.y[1, 1]) && maximum(abs, rz.paths.p) < 1e-8
-    # RI firms (20) and RI households (consumption and wage setting, 30) — both attend (at firms 200 the firms' attention
-    # is zero once households are inattentive): simultaneous and Gauss–Seidel damped loops, from perfect information,
-    # reach the same certified fixed point; so does the MA(40) window
+    # RI firms (cost 20) and RI households (consumption and wage setting, cost 30): simultaneous and Gauss–Seidel damped
+    # loops, from perfect information, reach the same certified fixed point; so does the MA(40) window
     both(law) = [ri(law; λ = 20.0), households(pm, RationalInattention(30.0); law = law)]
     rs = solve(mm, both(FittedVARMA()); accelerate = :none)
     rg = solve(mm, both(FittedVARMA()); accelerate = :none, sequential = true)

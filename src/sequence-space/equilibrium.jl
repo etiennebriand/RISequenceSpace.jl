@@ -196,8 +196,8 @@ equilibrium system that does not involve the inattentive agents is built once (`
 
 Convergence.  `test`: what the distance between rounds is measured on — `:paths` (default), the aggregate variables
 that enter the agents' problems (their targets), at the start of the round against the equilibrium with the agents'
-new (undamped) expectations; a vector of variable names, e.g. `[:p, :c, :w]`, those paths instead (the price level is
-usually the slowest to converge); or `:actions`, the agents' actions under the new expectations against the current ones.
+new (undamped) expectations; a vector of variable names, e.g. `[:p, :c, :w]`, those paths instead; or `:actions`, the
+agents' actions under the new expectations against the current ones.
 `metric`: `:max` (default), the largest absolute change, or `:sse`, the sum of squared changes over horizons and
 shocks (the criterion of the Maćkowiak–Wiederholt codes; an error concentrated in one entry then passes at √tol).
 The loop stops when the distance is below `tol`; the attention problems are then re-solved at the final targets with
@@ -231,8 +231,7 @@ Returns a NamedTuple: `paths` (with `resid`, the largest equilibrium residual), 
 `last` (the agents' last undamped expectations), `bits`, `solutions` (the attention solutions), `residual`, `rounds`,
 `converged`, `certified`, `history` (the distance of every ordinary round), `step` (the final step ω), `shrinks` (the
 rounds at which the step shrank) and `guide`, a guide to the outer step (`step_guide`): the contraction over the last
-rounds and the steps it implies — indicative only, and blind to the attention threshold a large step can jump across;
-take it at a small step.
+rounds and the steps it implies (indicative only).
 """
 function solve(m::SequenceModel, agents::AbstractVector{Agent}; exogenous = Symbol[], step = 0.5, tol = 1e-4,
                maxit = 200, accelerate = :none, memory = 5, certify = 20, stall = 12, trust = 3.0,
@@ -273,7 +272,6 @@ function solve(m::SequenceModel, agents::AbstractVector{Agent}; exogenous = Symb
         o = agent_expectations(a, states[a.name], v)
         bits[a.name] = o.bits; sols[a.name] = o.sol; last[a.name] = o.f
         # the first step is damped like every other: from perfect information towards the first expectations under attention
-        # (taken in full it can switch attention off at once and start the loop far from the fixed point)
         f1 = endogenous(a.info) ? damp(perfect_like(o.f), o.f, stepof(a.name)) : o.f
         expectations[a.name] = a.name in exogenous && endogenous(a.info) ? GivenPath(actions(f1, targets(a, v))) : f1
     end
@@ -407,8 +405,8 @@ function solve(m::SequenceModel, agents::AbstractVector{Agent}; exogenous = Symb
             continue
         end
         for a in looping
-            # the RI step is loose while the loop is far from the fixed point and tightens with it (a
-            # loose step's noise sets a floor on the residual); the certification step is converged
+            # the attention problems are solved loosely while the loop is far from the fixed point and more tightly as it
+            # approaches; the certification step solves them to convergence
             info = certifying ? tight(a.info, certify) : tight(a.info, 1; tol = clamp(res_prev / 100, 1e-9, 1.0))
             o = agent_expectations(info, a, states[a.name], v; warm = sols[a.name])
             bits[a.name] = o.bits; sols[a.name] = o.sol; last[a.name] = o.f
@@ -444,7 +442,7 @@ function solve(m::SequenceModel, agents::AbstractVector{Agent}; exogenous = Symb
             continue
         end
         if res < tol
-            # loose steps got us here: certify with converged RI solutions at this target
+            # certify with converged attention solutions at these targets
             (certify == 0 || certifying || !any(a.info isa RationalInattention for a in looping)) && (certified = true)
             certified && break
             certifying = true
@@ -469,10 +467,7 @@ function solve(m::SequenceModel, agents::AbstractVector{Agent}; exogenous = Symb
                 nr = sum(abs2, dR; dims = 1)
                 γ = (dR' * dR + 1e-10 * maximum(nr) * I) \ (dR' * r)
                 Δ = step * r - (dX + step * dR) * γ
-                # the accelerated step is kept within `trust` times the damped step: the loop may speed up
-                # along a branch of the fixed point but not leap across one (attention is a threshold
-                # decision: a large step can switch an agent's attention on or off and land the loop on
-                # another equilibrium; branch selection is for continuation, not for step size)
+                # the accelerated step is kept within `trust` times the damped step
                 ratio = norm(Δ) / max(norm(step * r), 1e-300)
                 ratio > trust && (Δ .*= trust / ratio; mode *= " (capped)")
                 x = x + Δ

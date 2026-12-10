@@ -66,7 +66,7 @@ function RIProblem(; λ, β, A, B, Ψ, Θ, warm = nothing)
     size(Ψ, 2) == n || throw(DimensionMismatch("Ψ has $(size(Ψ, 2)) columns for a state of $n coordinates"))
     Θ = loss_matrix(Θ, size(Ψ, 1))
     Ψt = Matrix(Ψ')
-    Ω0 = Ψt * (0.0 .- Θ ./ 2) * Ψt'                    # −Ψ′ΘΨ/2 (written so that the zeros of Θ stay +0.0)
+    Ω0 = Ψt * (0.0 .- Θ ./ 2) * Ψt'                    # −Ψ′ΘΨ/2
     usable = warm !== nothing && size(warm.Ω, 1) == n
     Ωinit  = usable ? warm.Ω : Ω0
     Σ₋init = usable ? warm.Σ₋ : A * A' + BB
