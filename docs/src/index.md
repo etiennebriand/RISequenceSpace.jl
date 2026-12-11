@@ -68,6 +68,6 @@ plot(panels..., key, layout = @layout([grid(1, 2); k{0.1h}]), size = (720, 330),
 ## Contents
 
 ```@contents
-Pages = ["method.md", "examples/afrouzi_yang_2021.md", "examples/mackowiak_wiederholt_2015.md", "reference.md"]
+Pages = ["method.md", "examples/afrouzi_yang_2021.md", "examples/mackowiak_wiederholt_2015.md", "examples/mackowiak_wiederholt_2025.md", "reference.md"]
 Depth = 2
 ```
