@@ -187,7 +187,7 @@ agents = [firms(p, attention(p.λf)), households(p, attention(p.λh))]
 ````
 ┌ Warning: FittedVARMA: no stable VARMA with an invertible prior fits a target; using the best fit without the invertibility requirement
 └ @ RISequenceSpace ~/Desktop/research/solving-ri-dsge/RISequenceSpace.jl/src/sequence-space/agents.jl:426
- 43.616268 seconds (56.83 M allocations: 71.461 GiB, 6.09% gc time, 8.23% compilation time)
+ 45.057966 seconds (56.83 M allocations: 71.461 GiB, 5.89% gc time, 8.29% compilation time)
 rounds: [22, 24], converged: true
 ````
 

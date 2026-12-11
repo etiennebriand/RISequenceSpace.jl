@@ -16,6 +16,7 @@ makedocs(
         "Examples" => Any[
             "examples/afrouzi_yang_2021.md",
             "examples/mackowiak_wiederholt_2015.md",
+            "examples/mackowiak_wiederholt_2025.md",
         ],
         "Reference" => "reference.md",
     ]

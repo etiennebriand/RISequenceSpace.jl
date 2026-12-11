@@ -43,6 +43,7 @@ Each example is a folder of `examples` with a script and a Jupyter notebook.
 |:--|:--|
 | Afrouzi and Yang (2021) | `examples/afrouzi_yang_2021` |
 | Maćkowiak and Wiederholt (2015), step by step | `examples/mackowiak_wiederholt_2015` |
+| Maćkowiak and Wiederholt (2025), with a news shock | `examples/mackowiak_wiederholt_2025` |
 
 ## Documentation
 
