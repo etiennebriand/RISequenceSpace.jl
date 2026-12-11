@@ -58,20 +58,20 @@
 
 # The model is solved for the *sequences* of its variables: their impulse responses to each innovation over $T$ periods. In the package, a sequence is stored as a *path*: a matrix with one row per innovation and one column per horizon.
 #
-# The first step is to choose the *unknown* paths: a set of paths such that, once they are given, every other path follows from the equations of the model, one equation at a time. Here, three paths are unknown, those of output, $y$, inflation, $\pi$, and the real wage, $w$. Given these three:
+# The first step is to choose the *unknown* paths: a set of paths such that, once they are given, every other path follows from the equations of the model, one equation at a time. Here, four paths are unknown, those of output, $y$, inflation, $\pi$, the real wage, $w$, and the households' target for consumption, $c^*$. Given these four:
 #
 # 1. the price level cumulates inflation;
-# 2. hours follow from the production function, and the marginal cost from hours and the real wage;
+# 2. hours follow from the production function, and the real marginal cost from hours, the real wage and technology;
 # 3. the interest rate follows from the Taylor rule;
-# 4. the households' target for consumption follows from the Euler equation, solved forward: $c^*_t = -\gamma^{-1}\sum_{s \geq t} \left(i_s - \pi_{s+1}\right)$;
-# 5. consumption is the average of the households' estimates of this target, $\boldsymbol{c} = \boldsymbol{\mathcal{E}}_h\,\boldsymbol{c}^{*}$, where $\boldsymbol{\mathcal{E}}_h$ is the households' *expectation matrix*;
-# 6. the targets for prices and for the real wage follow from their definitions.
+# 4. consumption is the average of the households' estimates of their target, $\boldsymbol{c} = \boldsymbol{\mathcal{E}}_h\,\boldsymbol{c}^{*}$, where $\boldsymbol{\mathcal{E}}_h$ is the households' *expectation matrix*;
+# 5. the targets for prices and for the real wage follow from their definitions.
 #
 # The second step is to state one *equilibrium condition* per unknown path, using the equations that have not been used yet:
 #
 # 1. the price level equals the average of the firms' estimates of their target, $\boldsymbol{p} = \boldsymbol{\mathcal{E}}_f\,\boldsymbol{p}^{*}$;
 # 2. the real wage equals the average of the households' estimates of their target, $\boldsymbol{w} = \boldsymbol{\mathcal{E}}_h\,\boldsymbol{w}^{*}$;
-# 3. the goods market clears, $\boldsymbol{y} = \boldsymbol{c}$.
+# 3. the goods market clears, $\boldsymbol{y} = \boldsymbol{c}$;
+# 4. the households' target for consumption satisfies the Euler equation, $c^*_t = c^*_{t+1} - \gamma^{-1}\left(i_t - \pi_{t+1}\right)$.
 #
 # Given the expectation matrices, these conditions are linear in the unknown paths and are solved at once. See [Method](@ref method) for details.
 
@@ -106,10 +106,10 @@ nothing #hide
 # ## [Step 3: Writing the Model](@id mw_writing)
 
 # A model is a [`SequenceModel`](@ref). It takes the names of the shocks, the horizon, the names of the unknown paths, and two functions:
-# * `blocks(U, expectations)` returns all the paths of the model given the unknown ones, `U`. It follows the six points of Step 1, in the same order;
+# * `blocks(U, expectations)` returns all the paths of the model given the unknown ones, `U`. It follows the five points of Step 1, in the same order;
 # * `targets(v, expectations)` returns the equilibrium conditions, one per unknown path, given all the paths `v`. The conditions hold when they are zero.
 #
-# The package provides the operations on paths that the equations require: [`lead`](@ref) shifts a path by one period, [`cumsum_path`](@ref) cumulates it, [`tailsum`](@ref) sums it from each date on, [`ar_filter`](@ref) applies $x_t = \rho x_{t-1} + u_t$, and [`ar1_path`](@ref) is the response of an AR(1) shock.
+# The package provides the operations on paths that the equations require: [`lead`](@ref) shifts a path by one period, [`cumsum_path`](@ref) cumulates it, [`ar_filter`](@ref) applies $x_t = \rho x_{t-1} + u_t$, and [`ar1_path`](@ref) is the response of an AR(1) shock.
 #
 # The expectation matrix of a group is applied to a target with [`apply`](@ref). Households have two actions, so the action is named: `apply(expectations[:households], :c, cstar)` is the average estimate of the consumption target.
 function mw_model(p)
@@ -118,14 +118,13 @@ function mw_model(p)
     yn = (1 + p.ψ) / (p.φ * p.γ + p.ψ + 1 - p.φ) .* a      # natural output
 
     function blocks(U, expectations)
-        y, π, w = U.y, U.π, U.w
+        y, π, w, cstar = U.y, U.π, U.w, U.cstar
         price = cumsum_path(π)                             # 1. price level
         n     = (y .- a) ./ p.φ                            # 2. hours, from the production function
-        mc    = w .+ (1 - p.φ) .* n .- a                   #    marginal cost
+        mc    = w .+ (1 - p.φ) .* n .- a                   #    real marginal cost
         i     = ar_filter(p.ρr, (1 - p.ρr) .* (p.ϕ_π .* π .+ p.ϕ_ỹ .* (y .- yn)) .+ u)   # 3. Taylor rule
-        cstar = -(1 / p.γ) .* tailsum(i .- lead(π))        # 4. target of households, consumption
-        c     = apply(expectations[:households], :c, cstar)                              # 5. consumption
-        pstar = price .+ mc ./ (1 + p.θ * (1 - p.φ) / p.φ)                               # 6. target of firms
+        c     = apply(expectations[:households], :c, cstar)                              # 4. consumption
+        pstar = price .+ mc ./ (1 + p.θ * (1 - p.φ) / p.φ)                               # 5. target of firms
         wstar = (p.γ .* cstar .+ p.ψ .* n .+ p.ψ * p.θw .* w) ./ (1 + p.θw * p.ψ)        #    target of households, wage
         (a = a, u = u, y = y, π = π, w = w, p = price, n = n, mc = mc, i = i, c = c,
          cstar = cstar, pstar = pstar, wstar = wstar)
@@ -134,9 +133,10 @@ function mw_model(p)
     targets(v, expectations) =
         (v.p .- apply(expectations[:firms], v.pstar),                 # pricing
          v.w .- apply(expectations[:households], :w, v.wstar),        # wage setting
-         v.y .- v.c)                                                  # goods market
+         v.y .- v.c,                                                  # goods market
+         v.cstar .- lead(v.cstar) .+ (1 / p.γ) .* (v.i .- lead(v.π)))  # Euler equation
 
-    SequenceModel(shocks = [:a, :m], T = p.T, unknowns = [:y, :π, :w], blocks = blocks, targets = targets)
+    SequenceModel(shocks = [:a, :m], T = p.T, unknowns = [:y, :π, :w, :cstar], blocks = blocks, targets = targets)
 end
 nothing #hide
 
@@ -158,24 +158,24 @@ nothing #hide
 attention(λ) = RationalInattention(λ * 100^2 / log(2); separate = :shocks, method = :fast)
 nothing #hide
 
-# ## [Step 5: Checking the Model under Perfect Information](@id mw_check)
-# Before solving the model under rational inattention, it is useful to solve it under perfect information with [`PerfectInfo`](@ref). The equilibrium conditions should hold, and the solution should have the known properties of the model: prices and wages are flexible, so the marginal cost is zero and output equals natural output.
+# ## [Step 5: Solving for the Equilibrium](@id mw_solving)
+# With several groups of inattentive agents, [`solve_staged`](@ref) solves the model in stages: first with inattentive firms and households with perfect information, then with both groups inattentive, starting from the solution of the first stage. `step` is the weight on the new expectation matrices in each update.
 p = param()
 m = mw_model(p)
-ge_pi = solve(m, [firms(p, PerfectInfo()), households(p, PerfectInfo())])
-@printf("largest equilibrium residual: %.1e, largest marginal cost: %.1e", ge_pi.paths.resid, maximum(abs, ge_pi.paths.mc))
-
-# ## [Step 6: Solving for the Equilibrium](@id mw_solving)
-# With several groups of inattentive agents, [`solve_staged`](@ref) solves the model in stages: first with inattentive firms and households with perfect information, then with both groups inattentive, starting from the solution of the first stage. `step` is the weight on the new expectation matrices in each update.
 agents = [firms(p, attention(p.λf)), households(p, attention(p.λh))]
 @time ge = solve_staged(m, agents; step = 0.5);
-@printf("rounds: %s, converged: %s, largest equilibrium residual: %.1e", [s.rounds for s in ge.stages], ge.converged, ge.paths.resid)
+@printf("rounds: %s, converged: %s", [s.rounds for s in ge.stages], ge.converged)
+
+# Each equilibrium condition holds at every period. The largest absolute value of each condition, over all periods and both shocks:
+conditions = ["pricing", "wage setting", "goods market", "Euler equation"]
+[c => maximum(abs, r) for (c, r) in zip(conditions, m.targets(ge.paths, ge.expectations))]
 
 # The amount of information that each group processes per period, in bits:
 ge.bits
 
-# ## [Step 7: Impulse Responses](@id mw_irfs)
-# The solution contains the paths of all variables in `ge.paths`. Row 1 of a path is the response to a technology shock and row 2 the response to a monetary policy shock, both of one standard deviation.
+# ## [Step 6: Impulse Responses](@id mw_irfs)
+# The solution contains the paths of all variables in `ge.paths`. Row 1 of a path is the response to a technology shock and row 2 the response to a monetary policy shock, both of one standard deviation. For comparison, the same model is solved under perfect information with [`PerfectInfo`](@ref).
+ge_pi = solve(m, [firms(p, PerfectInfo()), households(p, PerfectInfo())])
 H = 20
 vars   = [:y => "Output", :π => "Inflation", :n => "Hours", :i => "Nominal Rate"]
 shocks = ["Technology Shock", "Monetary Policy Shock"]

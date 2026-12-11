@@ -7,7 +7,7 @@
   Model (log-linear, percent deviations):
     production      y = a + α n
     marginal cost   mc = w + (1−α) n − a            (firm j: mc_j = mc − a_j, own TFP)
-    Euler plan      cstar_t = cstar_{t+1} − (1/γ)(i_t − π_{t+1} − ξ_t)      (cstar → 0)
+    Euler plan      cstar_t = cstar_{t+1} − (1/γ)(i_t − π_{t+1} + ξ_t)
     wages           `wages = :households`: households set their wage — two actions: consumption
                     c = their expectation of cstar, and the wage w = their expectation of
                     wstar, the wage household j would set under perfect information
@@ -31,7 +31,7 @@
                     `calvo = true`: firms with perfect information set prices à la Calvo instead,
                     π_t = β π_{t+1} + κ mc_t
     goods market    y = c
-  Unknowns y, π, w; targets goods market, pricing, wage.  Shocks: a (TFP), m (monetary ν), b (demand ξ), u (desired markup μ).
+  Unknowns y, π, w, cstar; targets goods market, pricing, wage, Euler equation.  Shocks: a (TFP), m (monetary ν), b (demand ξ), u (desired markup μ).
 ==============================================================================#
 using RISequenceSpace
 
@@ -90,12 +90,11 @@ end
 function nk_model(p::NKParams; calvo = false)
     sh = shock_paths(p)
     function blocks(U, expectations)
-        y, π, w = U.y, U.π, U.w
+        y, π, w, cstar = U.y, U.π, U.w, U.cstar
         ynat = ynat_coef(p) .* sh.a
         P = cumsum_path(π)
         i = ar_filter(p.ρr, (1 - p.ρr) .* (p.φπ .* π .+ p.φy .* (y .- ynat)) .+ sh.ν)
         r = i .- lead(π)
-        cstar = -(1 / p.γ) .* tailsum(r .+ sh.ξ)
         c = apply(expectations[:households], :c, cstar)
         n = (y .- sh.a) ./ p.α
         wstar = (p.γ .* cstar .+ p.ψ .* n .+ p.ψ * p.ηw .* w) ./ (1 + p.ηw * p.ψ)
@@ -120,9 +119,10 @@ function nk_model(p::NKParams; calvo = false)
         else
             throw(ArgumentError("wages must be :households or :union"))
         end
-        (v.y .- v.c, pricing, wage)
+        euler = v.cstar .- lead(v.cstar) .+ (1 / p.γ) .* (v.r .+ sh.ξ)
+        (v.y .- v.c, pricing, wage, euler)
     end
-    SequenceModel(shocks = p.shocks, T = p.T, unknowns = [:y, :π, :w], blocks = blocks, targets = targets)
+    SequenceModel(shocks = p.shocks, T = p.T, unknowns = [:y, :π, :w, :cstar], blocks = blocks, targets = targets)
 end
 
 """

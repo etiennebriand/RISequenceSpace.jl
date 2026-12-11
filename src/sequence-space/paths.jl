@@ -22,12 +22,6 @@ lag(P::AbstractMatrix) = hcat(zeros(size(P, 1)), P[:, 1:end-1])
 The cumulated path, `Σ_{s ≤ t} P_s` (e.g. the price level from inflation).
 """
 cumsum_path(P::AbstractMatrix) = cumsum(P; dims = 2)
-"""
-    tailsum(P)
-
-The sum of the path from each date on, `Σ_{s ≥ t} P_s` (forward solution, e.g. an Euler equation with c → 0).
-"""
-tailsum(P::AbstractMatrix) = reverse(cumsum(reverse(P; dims = 2); dims = 2); dims = 2)
 
 """
     ar_filter(ρ, U)

@@ -16,7 +16,6 @@ SequenceModel
 lead
 lag
 cumsum_path
-tailsum
 ar_filter
 ar1_path
 ```

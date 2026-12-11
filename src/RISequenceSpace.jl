@@ -26,7 +26,7 @@ include("sequence-space/equilibrium.jl")
 
 export RIToolbox, VARMAToolbox
 # paths
-export lead, lag, cumsum_path, tailsum, ar_filter, ar1_path
+export lead, lag, cumsum_path, ar_filter, ar1_path
 # the agent's state and laws of motion
 export LawOfMotion, StateBasis, MAWindow, FittedVARMA, Idiosyncratic, AgentState, loading, target_loading, represented
 # expectation matrices (an agent's block in the DAG); the abstract type, the per-shock and per-action pieces built by
