@@ -36,7 +36,7 @@ end
 """
     RIProblem(; λ, β, A, B, Ψ, Θ, warm = nothing)
 
-Primitives of the steady-state LQG rational-inattention problem (see `RIToolbox`): the state
+Primitives of the steady-state LQG rational-inattention problem (see `Attention`): the state
 `ζ_t = A ζ_{t−1} + B ε_t`, the target `x*_t = Ψ ζ_t` (`Ψ` is na × n, the matrix `Ψ*` of the paper; a
 vector for a single action), the matrix `Θ` of the loss `½ (x − x*)′ Θ (x − x*)` (negative definite: a
 number, a vector for a diagonal matrix, or a matrix), the marginal cost of attention `λ` (per nat) and

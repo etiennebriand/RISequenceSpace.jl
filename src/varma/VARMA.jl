@@ -1,5 +1,5 @@
 """
-    VARMAToolbox
+    VARMA
 
 Rational (VARMA / state-space) representations of impulse responses:
 
@@ -7,11 +7,11 @@ Rational (VARMA / state-space) representations of impulse responses:
   * `fit_irf`: approximate a set of impulse responses by a finite state space — an unrestricted
     VARMA(P,Q) (time-domain fit, optionally restricted to real poles).
 """
-module VARMAToolbox
+module VARMA
 
 using LinearAlgebra
 
-include("varma.jl")
+include("process.jl")
 include("state_space.jl")
 include("fit.jl")
 

@@ -148,7 +148,7 @@ The information structure is an argument of the group, so that the same model ca
 
 ### The Attention Problem on Its Own
 
-The solver of the attention problem is the module `RIToolbox`. It takes a problem directly, as [`RIToolbox.RIProblem`](@ref) with the arguments `A`, `B`, `Ψ`, `Θ`, `λ` and `β`, and solves it with [`RIToolbox.solve_ri`](@ref). The solution carries the prior and posterior covariances `Σ₋` and `Σ`, the benefit of information `Ω`, and the signals `Γ`, `Σν` with their gain `K`. The tools used to fit a VARMA process to a path are in the module `VARMAToolbox`, whose state-space realizations are written $\zeta_t = A\zeta_{t-1} + B\varepsilon_t$.
+The solver of the attention problem is the module `Attention`. It takes a problem directly, as [`Attention.RIProblem`](@ref) with the arguments `A`, `B`, `Ψ`, `Θ`, `λ` and `β`, and solves it with [`Attention.solve_ri`](@ref). The solution carries the prior and posterior covariances `Σ₋` and `Σ`, the benefit of information `Ω`, and the signals `Γ`, `Σν` with their gain `K`. The tools used to fit a VARMA process to a path are in the module `VARMA`, whose state-space realizations are written $\zeta_t = A\zeta_{t-1} + B\varepsilon_t$.
 
 The names in the package are those of the paper throughout. Subscripts and accents are typed in Julia as `Σ\_-`, `Σ\nu`, `ζ\hat` and `\scrE`, each followed by the tab key.
 

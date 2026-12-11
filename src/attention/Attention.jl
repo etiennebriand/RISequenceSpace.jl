@@ -1,5 +1,5 @@
 """
-    RIToolbox
+    Attention
 
 Steady state of the dynamic linear-quadratic-Gaussian rational inattention problem (Maćkowiak,
 Matějka and Wiederholt 2018; Afrouzi and Yang 2021), in the notation of the paper:
@@ -24,7 +24,7 @@ Pipeline: `RIProblem` → `solve_ri` (the steady state, then the optimal signals
 gain) → `ri_irf` (the state and the agent's estimate of it after each shock).  The module also has
 tools for forecast errors (`forecast_irf`, `forecast_mae`, `cg_beta`).
 """
-module RIToolbox
+module Attention
 
 using LinearAlgebra, Statistics
 using SparseArrays: sparse

@@ -59,16 +59,16 @@ GivenPath
 smoother_matrix
 ```
 
-## [The Attention Problem: RIToolbox](@id ref_ritoolbox)
+## [The Attention Problem](@id ref_attention)
 
 ```@autodocs
-Modules = [RISequenceSpace.RIToolbox]
+Modules = [RISequenceSpace.Attention]
 Private = false
 ```
 
-## [VARMA Representations: VARMAToolbox](@id ref_varmatoolbox)
+## [VARMA Representations](@id ref_varma)
 
 ```@autodocs
-Modules = [RISequenceSpace.VARMAToolbox]
+Modules = [RISequenceSpace.VARMA]
 Private = false
 ```

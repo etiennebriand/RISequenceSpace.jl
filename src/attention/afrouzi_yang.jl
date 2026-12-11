@@ -1,6 +1,6 @@
 #==============================================================================
   The steady-state algorithm of Afrouzi and Yang (DRIPs.jl), returning the same objects as
-  `solve_foc`: `solve_ri(prob; method = :afrouzi_yang)` works with the rest of the toolbox
+  `solve_foc`: `solve_ri(prob; method = :afrouzi_yang)` works with the rest of the module
   (optimal_signal, ri_irf, beliefs, the sequence-space agents).
 
   It iterates on the same first-order conditions as `solve_foc` (with the prior's square root

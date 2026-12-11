@@ -6,25 +6,25 @@ signals, or sticky information) solved in the sequence space.  Given the agents'
 equilibrium is one linear solve for the unknown paths; the only remaining fixed point is on the
 agents' signals.  Documentation: the `docs` folder of the package.
 
-Submodules: `RIToolbox` (the linear-quadratic-Gaussian rational inattention problem) and
-`VARMAToolbox` (VARMA representations and their state-space realizations).
+Submodules: `Attention` (the linear-quadratic-Gaussian rational inattention problem) and
+`VARMA` (VARMA representations and their state-space realizations).
 """
 module RISequenceSpace
 
 using LinearAlgebra, Printf
 
-include("ri-toolbox/RIToolbox.jl")
-include("varma-toolbox/VARMAToolbox.jl")
-using .RIToolbox, .VARMAToolbox
-import .RIToolbox: loss_matrix
-import .VARMAToolbox: stack                      # explicit: Julia ≥ 1.9 has Base.stack, which makes the name ambiguous otherwise
+include("attention/Attention.jl")
+include("varma/VARMA.jl")
+using .Attention, .VARMA
+import .Attention: loss_matrix
+import .VARMA: stack                      # explicit: Julia ≥ 1.9 has Base.stack, which makes the name ambiguous otherwise
 
 include("sequence-space/paths.jl")
 include("sequence-space/states.jl")
 include("sequence-space/agents.jl")
 include("sequence-space/equilibrium.jl")
 
-export RIToolbox, VARMAToolbox
+export Attention, VARMA
 # paths
 export lead, lag, cumsum_path, ar_filter, ar1_path
 # the agent's state and laws of motion

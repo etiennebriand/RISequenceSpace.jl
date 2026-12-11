@@ -1,12 +1,12 @@
 using Test, LinearAlgebra
 using RISequenceSpace
-using RISequenceSpace.RIToolbox
-using RISequenceSpace.VARMAToolbox
-using RISequenceSpace.VARMAToolbox: has_unit_root
+using RISequenceSpace.Attention
+using RISequenceSpace.VARMA
+using RISequenceSpace.VARMA: has_unit_root
 
 @testset "RISequenceSpace" begin
 
-@testset "ri-toolbox" begin
+@testset "attention problem" begin
     # static tracking of an AR(1) (β = 0): the posterior variance is λ/(2Ω0) when attention is positive
     ρ, λ, Ω0 = 0.9, 0.1, 1.0
     prob = RIProblem(λ = λ, β = 0.0, A = [ρ;;], B = [1.0;;], Ψ = [1.0;;], Θ = -2 * Ω0)
@@ -45,7 +45,7 @@ using RISequenceSpace.VARMAToolbox: has_unit_root
     @test ac.bits ≈ 1.0 atol = 1e-8
 end
 
-@testset "varma-toolbox" begin
+@testset "varma" begin
     # ARMA(1,1): exact recovery in the time domain and from nodes on a circle
     v = Varma([[0.8;;]], [[1.0;;], [0.4;;]])
     irs = irf(v, 60)

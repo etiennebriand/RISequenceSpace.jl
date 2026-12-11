@@ -175,7 +175,7 @@ m = mw_model(p)
 ````
 ┌ Warning: FittedVARMA: no stable VARMA with an invertible prior fits a target; using the best fit without the invertibility requirement
 └ @ RISequenceSpace ~/Desktop/research/solving-ri-dsge/RISequenceSpace.jl/src/sequence-space/agents.jl:426
-  4.766766 seconds (20.39 M allocations: 7.331 GiB, 6.38% gc time, 36.99% compilation time)
+  5.490190 seconds (20.39 M allocations: 7.331 GiB, 6.23% gc time, 35.60% compilation time)
 rounds: [12, 16], converged: true
 ````
 
@@ -217,12 +217,12 @@ m_news = mw_model(p_news)
 
 ````
 ┌ Warning: fast map: 3 eigenvalues above λ/2 with 2 actions (more signals than actions; the basis has 3 vectors)
-└ @ RISequenceSpace.RIToolbox ~/Desktop/research/solving-ri-dsge/RISequenceSpace.jl/src/ri-toolbox/fast_foc.jl:107
+└ @ RISequenceSpace.Attention ~/Desktop/research/solving-ri-dsge/RISequenceSpace.jl/src/attention/fast_foc.jl:107
 ┌ Warning: fast map: 3 eigenvalues above λ/2 with 2 actions (more signals than actions; the basis has 3 vectors)
-└ @ RISequenceSpace.RIToolbox ~/Desktop/research/solving-ri-dsge/RISequenceSpace.jl/src/ri-toolbox/fast_foc.jl:107
+└ @ RISequenceSpace.Attention ~/Desktop/research/solving-ri-dsge/RISequenceSpace.jl/src/attention/fast_foc.jl:107
 ┌ Warning: fast map: 3 eigenvalues above λ/2 with 2 actions (more signals than actions; the basis has 3 vectors)
-└ @ RISequenceSpace.RIToolbox ~/Desktop/research/solving-ri-dsge/RISequenceSpace.jl/src/ri-toolbox/fast_foc.jl:107
- 13.485449 seconds (61.67 M allocations: 30.742 GiB, 9.40% gc time, 0.96% compilation time)
+└ @ RISequenceSpace.Attention ~/Desktop/research/solving-ri-dsge/RISequenceSpace.jl/src/attention/fast_foc.jl:107
+ 16.696011 seconds (61.67 M allocations: 30.742 GiB, 8.91% gc time, 0.95% compilation time)
 rounds: [56, 51], converged: true
 ````
 

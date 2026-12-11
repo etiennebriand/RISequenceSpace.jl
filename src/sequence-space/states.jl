@@ -56,7 +56,7 @@ has_accumulator(b::MAWindow) = b.level !== false
     FittedVARMA(; orders = [(p, p−1) for p in 2:10], real_poles = false, difference = :auto, tol_fit = 1e-4,
                   switch_gain = 10, fixed = nothing, fit_options...)
 
-Law of motion fitted to the agent's targets each round with `VARMAToolbox.fit_irf` (a time-domain
+Law of motion fitted to the agent's targets each round with `VARMA.fit_irf` (a time-domain
 VARMA over `orders`, the lowest order within tolerance; real poles only if `real_poles`, by default a fit with complex poles is
 accepted when it is the lowest order within tolerance; `fit_options` go to `fit_irf`, e.g. `form`
 (`:observer`, default, or `:innovations`, which carries lagged innovations and handles any (p, q),
@@ -211,7 +211,7 @@ function loading(st::AgentState, P::AbstractMatrix; j::Int = 1)
     b = st.basis
     if b isa MAWindow && has_accumulator(b) && b.level !== true
         for k in 1:st.ns
-            permanent = b.level === :auto ? VARMAToolbox.has_unit_root(reshape(P[k:k, :], 1, 1, st.T)) : b.level[j]
+            permanent = b.level === :auto ? VARMA.has_unit_root(reshape(P[k:k, :], 1, 1, st.T)) : b.level[j]
             permanent || (ψ[shock_rows(st, k)[end]] = 0.0)
         end
     end

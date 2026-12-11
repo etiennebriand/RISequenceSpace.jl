@@ -2,7 +2,7 @@
   Beliefs of an inattentive agent about other variables: forecasts, forecast errors,
   Coibion–Gorodnichenko regressions.  The observables are given as a state space (A_obs, B_obs) on
   the same innovations as the agent's state, with the observables in its first nv rows (e.g. a VARMA
-  fitted with VARMAToolbox).
+  fitted with VARMA).
 ==============================================================================#
 
 """
