@@ -207,7 +207,7 @@ end
 plot_irfs(["Perfect information" => ge_pi.paths, "Rational inattention" => ge.paths]; colors = [:gray, :black], styles = [:dash, :solid])
 
 # ## [Step 7: A Change in Monetary Policy](@id mw_policy)
-# Maćkowiak and Wiederholt study a change in monetary policy: the response of the nominal rate to inflation rises from $\phi_\pi = 1.01$ (the old policy) to $\phi_\pi = 1.5$ (the new policy, the value used above). They find that output growth becomes less volatile, whereas in a New Keynesian model it becomes more volatile, and that the difference comes from the attention of firms. This step reproduces the result and separates the two effects. The model is first solved under the old policy:
+# Maćkowiak and Wiederholt study a change in monetary policy: the response of the nominal rate to inflation rises from $\phi_\pi = 1.01$ (the old policy) to $\phi_\pi = 1.5$ (the new policy, the value used above). They find that output growth becomes less volatile, whereas it becomes more volatile in a New Keynesian model. The model is first solved under the old policy:
 p_old = param(ϕ_π = 1.01)
 m_old = mw_model(p_old)
 @time ge_old = solve_staged(m_old, [firms(p_old, attention(p_old.λf)), households(p_old, attention(p_old.λh))]; step = 0.5);
@@ -216,12 +216,10 @@ m_old = mw_model(p_old)
 # The amount of information that each group processes under this policy, to compare with `ge.bits` in Step 5:
 ge_old.bits
 
-# Firms pay about twice as much attention under the old policy as under the new one. When the nominal rate responds little to inflation, the price level moves a lot after a shock, a firm that does not follow it sets a price far from its profit-maximizing price, and information about aggregate conditions is valuable. When the nominal rate responds more to inflation, the price level is more stable and the same information is worth less.
-#
-# The change in policy therefore has two effects: the effect of the new rule given what agents know, and the effect of the change in what they attend to. The expectation matrices of each group are in `ge_old.expectations`, and [`solve_ge`](@ref) solves a model given expectation matrices. The model under the new policy with the expectations of the old one, a single linear solve, gives the first effect alone:
+# Firms pay about twice as much attention under the old policy: the price level moves more after a shock, so information about aggregate conditions is worth more. The change in policy thus has two effects, that of the new rule given what agents know and that of the change in attention. [`solve_ge`](@ref) solves a model given expectation matrices: the model under the new policy with the expectations of the old one, a single linear solve, gives the first effect alone.
 ge_fixed = solve_ge(m, ge_old.expectations);
 
-# The standard deviations of output growth, inflation and the output gap, conditional on technology shocks, are the following.
+# The standard deviations of output growth, inflation and the output gap, conditional on technology shocks:
 sd(x) = sqrt(sum(abs2, x))
 gap(v, p) = v.y[1, :] .- (1 + p.ψ) / (p.φ * p.γ + p.ψ + 1 - p.φ) .* v.a[1, :]      # output minus natural output
 @printf("%-30s %14s %10s %11s\n", "", "Output growth", "Inflation", "Output gap")
@@ -229,14 +227,7 @@ for (name, v, q) in [("Old policy", ge_old.paths, p_old), ("New policy, old expe
     @printf("%-30s %14.3f %10.3f %11.3f\n", name, sd(diff([0; v.y[1, :]])), sd(v.π[1, :]), sd(gap(v, q)))
 end
 
-# The table shows their result, and that expectations are what delivers it: with the expectations of the old policy, output growth is more volatile under the new policy, as in a New Keynesian model, and it is less volatile only once agents adjust their attention.
-#
-# The two steps work as follows. After an increase in technology, natural output rises, and output rises by less because inattentive firms lower their prices slowly: the output gap is negative and inflation is negative.
-#
-# 1. **The new rule, expectations unchanged.** The nominal rate responds more to the fall in inflation, which brings output closer to natural output. The output gap is less volatile, and output, which follows natural output more closely, is more volatile. Inflation is less volatile. These are also the effects of the same change in a New Keynesian model.
-# 2. **The change in attention.** With a more stable price level, firms pay less attention to aggregate conditions, and their prices respond less to the technology shock. Output then rises by less after the shock: the output gap is more volatile than under the old policy, and output growth less volatile. Inflation falls further.
-#
-# The second effect is the larger one for output, so that the change in policy lowers the volatility of both output growth and inflation, as in Maćkowiak and Wiederholt. The same holds after a monetary policy shock: with expectations unchanged, the new rule reduces the response of output to the shock, and the fall in attention makes it larger and more persistent than under the old policy.
+# With the expectations of the old policy, output growth is more volatile under the new policy, as in a New Keynesian model: the nominal rate responds more to inflation, and output follows natural output more closely. It is less volatile only once agents adjust their attention: firms' prices respond less to the technology shock, and output rises by less.
 #
 # In the figure, the solid lines are the two equilibria, in gray under the old policy and in black under the new one, and the dashed line is the new policy with the expectations of the old one.
 plot_irfs(["Old policy" => ge_old.paths, "New policy, old expectations" => ge_fixed, "New policy" => ge.paths];

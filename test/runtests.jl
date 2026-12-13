@@ -45,6 +45,37 @@ using RISequenceSpace.VARMA: has_unit_root
     @test ac.bits ≈ 1.0 atol = 1e-8
 end
 
+@testset "attention problem in the frequency domain" begin
+    # the transform against its definition, and its inverse
+    g = Attention.Grid(64); x = ComplexF64.(sin.(1:64) .+ im .* cos.(2 .* (1:64)))
+    y = Attention.transform!(copy(x), g)
+    @test y ≈ [sum(x[n+1] * cis(-2π * k * n / 64) for n in 0:63) for k in 0:63]
+    @test Attention.transform!(copy(y), g; inverse = true) ≈ x
+    @test_throws ArgumentError Attention.Grid(60)
+    # against the time-domain solver on the history of innovations, β = 1: actions, bits and the expectation matrix
+    T = 60; A = [i == j + 1 ? 1.0 : 0.0 for i in 1:T, j in 1:T]; B = zeros(T, 1); B[1] = 1
+    hump = [(0.8^(k + 1) - 0.7^(k + 1)) / 0.1 for k in 0:T-1]
+    for (P, Θ, λ) in ((reshape(hump, 1, :), -2.0, 2.0), (reshape(hump, 1, :), -2.0, 60.0),
+                      (vcat((0.9 .^ (0:T-1))', hump'), -[2.0 0.4; 0.4 0.5], 1.0))
+        sol = solve_ri(RIProblem(λ = λ, β = 1.0, A = A, B = B, Ψ = P, Θ = Θ); method = :fast, tol = 1e-10)
+        f = solve_frequency(P, Θ, λ; tol = 1e-10)
+        @test f.converged
+        @test f.x ≈ ri_irf(sol; T = T, noise = false)[3][:, 1, :] atol = 1e-8
+        @test f.bits ≈ sol.bits atol = 1e-8
+        @test P * f.ℰ' ≈ f.x atol = 1e-8
+    end
+    # a warm start from the solution stops at once; a vector is one target
+    f = solve_frequency(hump, -2.0, 2.0; tol = 1e-10)
+    fw = solve_frequency(hump, -2.0, 2.0; tol = 1e-10, warm = f)
+    @test fw.iter ≤ 2 && fw.x ≈ f.x
+    # information too expensive: no attention, a zero expectation matrix
+    f0 = solve_frequency(hump, -2.0, 1e6)
+    @test f0.converged && f0.bits == 0 && all(iszero, f0.ℰ) && all(iszero, f0.x)
+    @test_throws ArgumentError solve_frequency(hump, -2.0, 2.0; grid = 64)
+    @test_throws ArgumentError solve_frequency(hump, -2.0, 0.0)
+    @test_throws ArgumentError RationalInattention(1.0; method = :frequency, floor = 0.01)
+end
+
 @testset "varma" begin
     # ARMA(1,1): exact recovery in the time domain and from nodes on a circle
     v = Varma([[0.8;;]], [[1.0;;], [0.4;;]])
@@ -161,6 +192,18 @@ include(joinpath(@__DIR__, "models", "rbc_section6.jl"))
     @test abs(vb.bits[:firms] - 0.4019) < 5e-3 && abs(vb.bits[:households] - 0.9963) < 5e-3
     @test abs(qb.bits[:firms] - vb.bits[:firms]) < 2e-3 && abs(qb.bits[:households] - vb.bits[:households]) < 2e-3
     @test maximum(maximum(abs, getproperty(qb.paths, v)[1, 1:40] - getproperty(vb.paths, v)[1, 1:40]) for v in (:y, :c, :i, :k, :l, :w)) < 2e-2
+    # the attention problems solved in the frequency domain: the same equilibrium
+    freq(λ_MW) = RationalInattention(λ_ours(λ_MW); method = :frequency)
+    ff = solve(m, [s6_firms(p, freq(p.λf_MW); law = MAWindow(80)), s6_households(p, PerfectInfo(); law = MAWindow(80))]; accelerate = :none, maxit = 300)
+    fb = solve(m, [s6_firms(p, freq(p.λf_MW); law = MAWindow(80)), s6_households(p, freq(p.λh_MW); law = MAWindow(80))];
+               accelerate = :none, sequential = true, maxit = 300, start = ff)
+    @test fb.certified && fb.paths.resid < 1e-9
+    @test abs(fb.bits[:firms] - vb.bits[:firms]) < 2e-3 && abs(fb.bits[:households] - vb.bits[:households]) < 2e-3
+    @test maximum(maximum(abs, getproperty(fb.paths, v)[1, 1:40] - getproperty(vb.paths, v)[1, 1:40]) for v in (:y, :c, :i, :k, :l, :w)) < 2e-2
+    # it solves one shock at a time, for agents with β = 1
+    @test_throws ArgumentError RISequenceSpace.frequency_expectations(freq(p.λf_MW), (X = zeros(2, p.T),), -2.0; warm = nothing)
+    @test_throws ArgumentError solve(m, [Agent(:firms, freq(p.λf_MW); target = v -> (X1 = v.X1star, X2 = v.X2star), Θ = -2 .* [H1(p), H2(p)], β = 0.99, law = MAWindow(80)),
+                                         s6_households(p, PerfectInfo(); law = MAWindow(80))]; accelerate = :none, maxit = 5)
     # the guard: expectations that do not respond to the wage leaves it free, and the solve says so
     dead = Dict{Symbol,RISequenceSpace.Expectations}(:firms => ExpectationMatrix(zeros(p.T, p.T), 1), :households => ExpectationMatrix(zeros(p.T, p.T), 1))
     err = try solve_ge(m, dead); "" catch e; sprint(showerror, e) end

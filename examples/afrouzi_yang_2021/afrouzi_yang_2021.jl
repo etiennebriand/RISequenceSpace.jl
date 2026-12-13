@@ -124,7 +124,9 @@ m = ay_model(p)
 ge.bits[:firms]
 
 # ## [Impulse Responses](@id ay_irfs)
-# The solution contains the paths of all variables in `ge.paths`. Row 1 of a path is the response to a technology shock and row 2 the response to a monetary policy shock, both of one standard deviation.
+# The solution contains the paths of all variables in `ge.paths`. Row 1 of a path is the response to a technology shock and row 2 the response to a monetary policy shock, both of one standard deviation. For comparison, the model is also solved under perfect information with [`PerfectInfo`](@ref).
+ge_pi = solve(m, [firms(p, PerfectInfo())]);
+
 H = 20
 vars   = [:π => "Inflation", :y => "Output", :ỹ => "Output Gap", :i => "Nominal Rate"]
 shocks = ["Technology Shock", "Monetary Policy Shock"]
@@ -139,8 +141,6 @@ function plot_irfs(results; colors, styles)
         end
         push!(panels, pl)
     end
-    length(results) == 1 &&
-        return plot(panels..., layout = (2, 4), size = (1100, 500), left_margin = 4Plots.mm, bottom_margin = 4Plots.mm)
     key = plot(framestyle = :none, legend = :top, legend_column = -1, legendfont = font(9))      # legend, below the panels
     for (j, (label, paths)) in enumerate(results)
         plot!(key, [NaN], label = label, color = colors[j], linestyle = styles[j], linewidth = 2)
@@ -148,11 +148,5 @@ function plot_irfs(results; colors, styles)
     plot(panels..., key, layout = @layout([grid(2, 4); k{0.06h}]), size = (1100, 540),
          left_margin = 4Plots.mm, bottom_margin = 4Plots.mm)
 end
-
-plot_irfs(["Rational inattention" => ge.paths]; colors = [:black], styles = [:solid])
-
-# ## [The Role of Inattention](@id ay_attention)
-# The information structure of an agent is an argument of the model, so that the same model can be solved under perfect information with [`PerfectInfo`](@ref):
-ge_pi = solve(m, [firms(p, PerfectInfo())]);
 
 plot_irfs(["Perfect information" => ge_pi.paths, "Rational inattention" => ge.paths]; colors = [:gray, :black], styles = [:dash, :solid])

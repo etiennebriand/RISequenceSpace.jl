@@ -105,6 +105,13 @@ The history of innovations has $n_\varepsilon T$ coordinates. When a low-order V
 !!! note "In the package"
     The state is the argument `law` of [`Agent`](@ref). [`MAWindow`](@ref)`(q)` is the history of the last $q$ innovations; with $q = T$ it is the state $\xi_t$. [`FittedVARMA`](@ref) is the compact state, and the default.
 
+### Frequency Domain
+
+With one shock and $\beta = 1$, the attention problem can also be solved in the frequency domain, as in Jurado (2023), from the impulse responses of the targets and without a state. The solution is the weight $w(\omega) \in [0, 1)$ that the average action puts on the target at each frequency, and the expectation matrix is $\mathcal{E} = LL'$, where $L$ is the lower-triangular matrix with entries $L_{ts} = \ell_{t-s}$ and $\ell$ is the causal and invertible factor of the weights, $|\ell(\omega)|^2 = w(\omega)$.
+
+!!! note "In the package"
+    [`RationalInattention`](@ref)`(λ; method = :frequency)` solves the attention problems of a group in the frequency domain; in a model with several shocks, `separate = :shocks` solves one problem per shock. The solver on its own is [`Attention.solve_frequency`](@ref).
+
 ## Algorithm
 
 Let $\boldsymbol{\mathcal{E}} := (\boldsymbol{\mathcal{E}}_g)_g$. Given the expectation matrices, the equilibrium is the linear system $\mathbf{\Phi}_x(\boldsymbol{\mathcal{E}})\,\boldsymbol{x} + \mathbf{\Phi}_{\varepsilon}\boldsymbol{\varepsilon} = \boldsymbol{0}$, where $\mathbf{\Phi}_x(\boldsymbol{\mathcal{E}})$ is $\mathbf{\Phi}_x$ with each group's optimality conditions replaced by $\bar{\boldsymbol{x}}_g = \boldsymbol{\mathcal{E}}_g\, \boldsymbol{x}^*_g$. The expectation matrices depend on the equilibrium, $\boldsymbol{\mathcal{E}} = \boldsymbol{\mathcal{E}}(\boldsymbol{x})$, so that an equilibrium is a fixed point:
@@ -148,7 +155,7 @@ The information structure is an argument of the group, so that the same model ca
 
 ### The Attention Problem on Its Own
 
-The solver of the attention problem is the module `Attention`. It takes a problem directly, as [`Attention.RIProblem`](@ref) with the arguments `A`, `B`, `Ψ`, `Θ`, `λ` and `β`, and solves it with [`Attention.solve_ri`](@ref). The solution carries the prior and posterior covariances `Σ₋` and `Σ`, the benefit of information `Ω`, and the signals `Γ`, `Σν` with their gain `K`. The tools used to fit a VARMA process to a path are in the module `VARMA`, whose state-space realizations are written $\zeta_t = A\zeta_{t-1} + B\varepsilon_t$.
+The solver of the attention problem is the module `Attention`. It takes a problem directly, as [`Attention.RIProblem`](@ref) with the arguments `A`, `B`, `Ψ`, `Θ`, `λ` and `β`, and solves it with [`Attention.solve_ri`](@ref). The solution carries the prior and posterior covariances `Σ₋` and `Σ`, the benefit of information `Ω`, and the signals `Γ`, `Σν` with their gain `K`. [`Attention.solve_frequency`](@ref) solves the problem in the frequency domain, from the impulse responses of the targets. The tools used to fit a VARMA process to a path are in the module `VARMA`, whose state-space realizations are written $\zeta_t = A\zeta_{t-1} + B\varepsilon_t$.
 
 The names in the package are those of the paper throughout. Subscripts and accents are typed in Julia as `Σ\_-`, `Σ\nu`, `ζ\hat` and `\scrE`, each followed by the tab key.
 

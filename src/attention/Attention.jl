@@ -23,6 +23,9 @@ Miao–Wu–Young iteration as in their code (`:mwy`).
 Pipeline: `RIProblem` → `solve_ri` (the steady state, then the optimal signals and their Kalman
 gain) → `ri_irf` (the state and the agent's estimate of it after each shock).  The module also has
 tools for forecast errors (`forecast_irf`, `forecast_mae`, `cg_beta`).
+
+`solve_frequency` solves the problem in the frequency domain (Jurado 2023) from the impulse responses
+of the targets, for one shock and β = 1.
 """
 module Attention
 
@@ -38,11 +41,13 @@ include("mwy.jl")
 include("signal.jl")
 include("irf.jl")
 include("beliefs.jl")
+include("frequency.jl")
 
 export RIProblem, RISolution, Signal
 export solve_ri, solve_foc, solve_foc_afrouzi_yang, solve_foc_fast, solve_foc_mwy, optimal_signal
 export kalman_riccati, lyapunov, filtered_irf, ri_irf
 export augment_state_space, forecast_irf, cg_beta
 export forecast_mae, forecast_mae_irf, forecast_mae_cumsum, cross_sectional_covariance
+export FrequencySolution, solve_frequency
 
 end

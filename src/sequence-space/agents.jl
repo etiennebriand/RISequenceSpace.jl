@@ -183,7 +183,7 @@ abstract type Information end
 struct PerfectInfo <: Information end
 
 """
-    RationalInattention(λ; separate = (), method = :damped, tol = 1e-7, w = nothing, maxit = 200_000, gain = :direct, floor = 0.0)
+    RationalInattention(λ; separate = (), method = :damped, tol = 1e-7, w = nothing, maxit = 200_000, gain = :direct, floor = 0.0, grid = 4096)
 
 Optimal signals at the marginal cost of attention λ (per nat, in the units of the loss).
 `separate` makes the agent's RI problems independent:
@@ -204,19 +204,28 @@ K = Σ₋Γ′(ΓΣ₋Γ′ + Σν)⁻¹ at the solution's prior) or `:riccati` 
 `floor` (bits per period, default 0 = none): a floor on attention.  Whenever the solution at cost λ
 processes fewer bits than the floor, the agent's problem is solved with a fixed information flow
 equal to the floor instead (e.g. `floor = 0.1`), so the agent never ignores its environment.
+
+`method = :frequency` solves the attention problem in the frequency domain instead (`Attention.solve_frequency`),
+from the impulse responses of the targets: the agent's `law` is not used and no state is built.  It
+solves one shock at a time (`separate = :shocks` in a model with several shocks), for agents with
+β = 1 and no idiosyncratic processes, without a floor; `tol` and `maxit` apply to its iteration,
+and `grid` is its number of frequencies (a power of two, at least twice the horizon).
 """
 struct RationalInattention <: Information
     λ::Float64
     separate::Tuple
     options::NamedTuple
+    grid::Int
 end
-function RationalInattention(λ::Real; separate = (), tol = 1e-7, w = nothing, maxit = 200_000, method = :damped, floor = 0.0, gain = :direct)
+RationalInattention(λ, separate::Tuple, options::NamedTuple) = RationalInattention(λ, separate, options, 4096)
+function RationalInattention(λ::Real; separate = (), tol = 1e-7, w = nothing, maxit = 200_000, method = :damped, floor = 0.0, gain = :direct, grid = 4096)
     sep = separate isa Symbol ? (separate,) : Tuple(separate)
     all(in((:shocks, :actions, :idio)), sep) || throw(ArgumentError("separate: any of :shocks, :actions, :idio"))
-    method in (:afrouzi_yang, :damped, :fast, :mwy) || throw(ArgumentError("method must be :damped, :fast, :afrouzi_yang or :mwy"))
+    method in (:afrouzi_yang, :damped, :fast, :mwy, :frequency) || throw(ArgumentError("method must be :damped, :fast, :afrouzi_yang, :mwy or :frequency"))
+    method === :frequency && floor > 0 && throw(ArgumentError("method = :frequency has no floor on attention"))
     floor ≥ 0 || throw(ArgumentError("floor (bits) must be non-negative"))
     gain in (:riccati, :direct) || throw(ArgumentError("gain must be :riccati (the Riccati steady state of the signals) or :direct (K = Σ₋Γ′(ΓΣ₋Γ′ + Σν)⁻¹ at the solution's prior)"))
-    RationalInattention(λ, sep, (tol = tol, w = w, maxit = maxit, method = method, floor = Float64(floor), gain = gain))
+    RationalInattention(λ, sep, (tol = tol, w = w, maxit = maxit, method = method, floor = Float64(floor), gain = gain), grid)
 end
 
 """
@@ -353,6 +362,10 @@ function fitted_signal_expectations(law::FittedVARMA, S, Σν; warm)
 end
 function agent_expectations(i::RationalInattention, a, st, v; warm)
     tgts = targets(a, v); Θ = loss_matrix(a.Θ, length(tgts))
+    if i.options.method === :frequency
+        a.β == 1 || throw(ArgumentError("method = :frequency: agents with β = 1 only (agent $(a.name) has β = $(a.β))"))
+        a.idio === nothing || throw(ArgumentError("method = :frequency: agents without idiosyncratic processes only (agent $(a.name))"))
+    end
     (:idio in i.separate && a.idio !== nothing) || return aggregate_expectations(i, a, st, tgts, Θ, a.idio; warm = warm)
     o = aggregate_expectations(i, a, st, tgts, Θ, nothing; warm = warm === nothing ? nothing : warm.agg)
     Ψ = permutedims(idio_loadings(a.idio, length(tgts)))
@@ -379,10 +392,19 @@ function ri_shocks_expectations(i, a, st, tgts, Θ, idio; warm)
     ns, T = size(first(tgts))
     stfor(nshock) = st !== nothing && st.ns == nshock && st.idio === idio ? st :
                     a.law isa StateBasis ? AgentState(a.law, nshock, T; idio = idio) : nothing
-    :shocks in i.separate || return ri_law_expectations(a.law, i, a, stfor(ns), tgts, Θ, idio; warm = warm)
-    os = [ri_law_expectations(a.law, i, a, stfor(1), map(P -> P[k:k, :], tgts), Θ, idio;
-                        warm = warm === nothing ? nothing : warm[k]) for k in 1:ns]
+    problem(nshock, tg, wm) = i.options.method === :frequency ? frequency_expectations(i, tg, Θ; warm = wm) :
+                              ri_law_expectations(a.law, i, a, stfor(nshock), tg, Θ, idio; warm = wm)
+    :shocks in i.separate || return problem(ns, tgts, warm)
+    os = [problem(1, map(P -> P[k:k, :], tgts), warm === nothing ? nothing : warm[k]) for k in 1:ns]
     (f = ExpectationsByShock([o.f for o in os]), bits = sum(o.bits for o in os), sol = [o.sol for o in os])
+end
+
+"RI in the frequency domain, for the targets `tgts` of one shock: the expectation matrix is the one of `Attention.solve_frequency`."
+function frequency_expectations(i, tgts, Θ; warm)
+    ns, T = size(first(tgts))
+    ns == 1 || throw(ArgumentError("method = :frequency solves one shock at a time: use separate = :shocks in a model with several shocks"))
+    sol = solve_frequency(reduce(vcat, (tgts[k] for k in keys(tgts))), Θ, i.λ; grid = i.grid, tol = i.options.tol, maxit = i.options.maxit, warm = warm)
+    (f = ExpectationMatrix(sol.ℰ, 1), bits = sol.bits, sol = sol)
 end
 
 "RI on the MA window: the state is fixed, nothing is fitted; the expectations are the smoother on it."

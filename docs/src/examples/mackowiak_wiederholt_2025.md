@@ -174,8 +174,8 @@ m = mw_model(p)
 
 ````
 ┌ Warning: FittedVARMA: no stable VARMA with an invertible prior fits a target; using the best fit without the invertibility requirement
-└ @ RISequenceSpace ~/Desktop/research/solving-ri-dsge/RISequenceSpace.jl/src/sequence-space/agents.jl:426
-  5.490190 seconds (20.39 M allocations: 7.331 GiB, 6.23% gc time, 35.60% compilation time)
+└ @ RISequenceSpace ~/Desktop/research/solving-ri-dsge/RISequenceSpace.jl/src/sequence-space/agents.jl:448
+  4.948003 seconds (20.78 M allocations: 7.351 GiB, 7.07% gc time, 37.37% compilation time)
 rounds: [12, 16], converged: true
 ````
 
@@ -222,7 +222,7 @@ m_news = mw_model(p_news)
 └ @ RISequenceSpace.Attention ~/Desktop/research/solving-ri-dsge/RISequenceSpace.jl/src/attention/fast_foc.jl:107
 ┌ Warning: fast map: 3 eigenvalues above λ/2 with 2 actions (more signals than actions; the basis has 3 vectors)
 └ @ RISequenceSpace.Attention ~/Desktop/research/solving-ri-dsge/RISequenceSpace.jl/src/attention/fast_foc.jl:107
- 16.696011 seconds (61.67 M allocations: 30.742 GiB, 8.91% gc time, 0.95% compilation time)
+ 13.910528 seconds (61.67 M allocations: 30.742 GiB, 10.37% gc time, 1.03% compilation time)
 rounds: [56, 51], converged: true
 ````
 

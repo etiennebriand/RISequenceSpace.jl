@@ -318,11 +318,11 @@ function solve(m::SequenceModel, agents::AbstractVector{Agent}; exogenous = Symb
     dist2(A, B) = metric === :sse ? sum(abs2, A .- B) : maximum(abs, A .- B)
     dist = Dict{Symbol,Float64}()
     # the verbose line: distance, and per agent its distance, bits, fitted orders and attention-solver iterations
-    leaves(x) = x isa RISolution || (x isa NamedTuple && haskey(x, :ri)) ? [x] :
+    leaves(x) = x isa Union{RISolution,FrequencySolution} || (x isa NamedTuple && haskey(x, :ri)) ? [x] :
                 x isa Union{AbstractVector,NamedTuple} ? reduce(vcat, (leaves(y) for y in x); init = Any[]) : Any[]
     function detail(a)
         ls = leaves(sols[a.name]); isempty(ls) && return ""
-        ri(l) = l isa RISolution ? l : l.ri
+        ri(l) = l isa NamedTuple ? l.ri : l
         join([(l isa NamedTuple && haskey(l, :order) ? " order $(l.order)" : "") *
               (ri(l).converged ? @sprintf(" RI %d it", ri(l).iter) : @sprintf(" RI %d it! (err %.0e)", ri(l).iter, ri(l).err)) for l in ls], ";")
     end
@@ -508,5 +508,5 @@ end
 
 "The same information specification with `k` times the RI iteration cap (the certification step) and, if given, a tighter tolerance."
 tight(i::RationalInattention, k; tol = nothing) =
-    RationalInattention(i.λ, i.separate, merge(i.options, (maxit = k * i.options.maxit, tol = tol === nothing ? i.options.tol : min(i.options.tol, tol))))
+    RationalInattention(i.λ, i.separate, merge(i.options, (maxit = k * i.options.maxit, tol = tol === nothing ? i.options.tol : min(i.options.tol, tol))), i.grid)
 tight(i::Information, k; tol = nothing) = i
